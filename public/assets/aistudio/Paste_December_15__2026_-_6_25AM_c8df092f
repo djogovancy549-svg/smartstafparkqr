@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ParkQR Monitor — Dasbor Pemantau Saldo & Koordinat Petugas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f1f5f9;
+    }
+
+    /* Slider Banner 6 Gambar Unsplash */
+    .hero-slide {
+      transition: opacity 0.9s ease-in-out, transform 6s ease-out;
+    }
+    .hero-active {
+      opacity: 1;
+      z-index: 1;
+      transform: scale(1.04);
+    }
+    .hero-inactive {
+      opacity: 0;
+      z-index: 0;
+      transform: scale(1);
+    }
+
+    /* Animasi Halus Karakter Virtual di dalam Banner */
+    @keyframes floatVisual {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-7px) scale(1.02); }
+    }
+    .banner-overlay-char {
+      animation: floatVisual 4s ease-in-out infinite;
+      filter: drop-shadow(0 12px 24px rgba(6, 182, 212, 0.45));
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- TOP NAVBAR -->
+  <header class="bg-slate-950 text-white sticky top-0 z-40 border-b border-slate-800 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-emerald-400 flex items-center justify-center text-slate-950 font-extrabold text-lg shadow-md">
+          <i class="fa-solid fa-chart-pie"></i>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-base sm:text-lg tracking-tight leading-none">
+            ParkQR<span class="text-cyan-400">.Monitor</span>
+          </h1>
+          <p class="text-[11px] text-slate-400 mt-0.5">Pemantau Saldo Per Section & Telemetri Petugas</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <span id="sync-status" class="hidden sm:inline-flex items-center gap-1.5 text-xs bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-full text-slate-300">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Memuat data...
+        </span>
+        <button type="button" onclick="fetchMonitorData(true)" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition flex items-center gap-2 shadow">
+          <i id="refresh-icon" class="fa-solid fa-arrows-rotate"></i>
+          <span>Refresh Data</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- =====================================================================
+         BANNER SLIDE 6 GAMBAR UNSPLASH + GAMBAR OVERLAY GOOGLE DRIVE DI DALAMNYA
+         ===================================================================== -->
+    <div class="relative w-full h-[260px] sm:h-[285px] rounded-3xl overflow-hidden shadow-xl bg-slate-900 group">
+      
+      <!-- 6 Gambar Slide Unsplash -->
+      <div id="hero-slides-wrap" class="absolute inset-0 w-full h-full">
+        <div class="hero-slide hero-active absolute inset-0">
+          <img src="https://images.unsplash.com/photo-1506521781263-d8422e82f27a?auto=format&fit=crop&w=1500&q=80" alt="Slide 1" class="w-full h-full object-cover opacity-50">
+        </div>
+        <div class="hero-slide hero-inactive absolute inset-0">
+          <img src="https://images.unsplash.com/photo-1573348722427-f1d6819fdf98?auto=format&fit=crop&w=1500&q=80" alt="Slide 2" class="w-full h-full object-cover opacity-50">
+        </div>
+        <div class="hero-slide hero-inactive absolute inset-0">
+          <img src="https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=1500&q=80" alt="Slide 3" class="w-full h-full object-cover opacity-50">
+        </div>
+        <div class="hero-slide hero-inactive absolute inset-0">
+          <img src="https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1500&q=80" alt="Slide 4" class="w-full h-full object-cover opacity-50">
+        </div>
+        <div class="hero-slide hero-inactive absolute inset-0">
+          <img src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=1500&q=80" alt="Slide 5" class="w-full h-full object-cover opacity-50">
+        </div>
+        <div class="hero-slide hero-inactive absolute inset-0">
+          <img src="https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1500&q=80" alt="Slide 6" class="w-full h-full object-cover opacity-50">
+        </div>
+      </div>
+
+      <!-- Gradient Overlay -->
+      <div class="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-900/75 to-cyan-950/50 z-10"></div>
+
+      <!-- Konten Banner & Gambar dari Google Drive (1IZSpZL4pu1xFQLcNQElxdgYLZX-i5AfC) -->
+      <div class="relative z-20 h-full flex items-center justify-between px-6 sm:px-10">
+        <div class="max-w-xl space-y-2.5">
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/35 text-cyan-300 text-xs font-bold">
+            <i class="fa-solid fa-satellite-dish"></i> Live Saldo & Audit QR Lapangan
+          </span>
+          <h2 id="banner-heading" class="text-xl sm:text-3xl font-extrabold text-white leading-tight">
+            Pemantauan Saldo Terjual, Terpakai & Pendapatan Real-Time
+          </h2>
+          <p id="banner-sub" class="text-xs sm:text-sm text-slate-300">
+            Klik pada masing-masing kartu Section di bawah untuk menginspeksi rincian transaksi saldo, rasio pemakaian QR petugas, dan distribusi kendaraan.
+          </p>
+          <div id="hero-dots" class="flex items-center gap-1.5 pt-2"></div>
+        </div>
+
+        <!-- Gambar Google Drive di Dalam Banner Slide -->
+        <div class="relative w-44 sm:w-64 md:w-72 h-full flex items-end justify-center shrink-0 pointer-events-none select-none">
+          <div class="absolute bottom-3 w-44 h-44 rounded-full bg-cyan-400/25 blur-2xl"></div>
+          <img src="https://lh3.googleusercontent.com/d/1IZSpZL4pu1xFQLcNQElxdgYLZX-i5AfC=s800" 
+               alt="Petugas Virtual ParkQR" 
+               class="banner-overlay-char relative z-20 h-[92%] max-h-[255px] w-auto object-contain object-bottom">
+          <div class="absolute bottom-0 inset-x-2 h-7 rounded-t-xl bg-slate-950/75 backdrop-blur-md border-t border-x border-cyan-400/30 z-30 flex items-center justify-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-cyan-300">Audit Center ParkQR</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tombol Navigasi Banner -->
+      <button type="button" onclick="moveHeroSlide(-1)" class="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-8 h-8 rounded-full bg-black/50 hover:bg-cyan-500 hover:text-slate-950 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+        <i class="fa-solid fa-chevron-left text-xs"></i>
+      </button>
+      <button type="button" onclick="moveHeroSlide(1)" class="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-8 h-8 rounded-full bg-black/50 hover:bg-cyan-500 hover:text-slate-950 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+        <i class="fa-solid fa-chevron-right text-xs"></i>
+      </button>
+    </div>
+
+    <!-- =====================================================================
+         KPI UTAMA: SALDO TERJUAL, SALDO TERPAKAI, TOTAL PENDAPATAN, TINGKAT PENGGUNAAN QR
+         ===================================================================== -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      
+      <!-- 1. Total Pendapatan -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Jumlah Total Pendapatan</span>
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-sack-dollar"></i>
+          </div>
+        </div>
+        <p id="kpi-pendapatan" class="text-2xl font-extrabold text-slate-900 mt-3">Rp 0</p>
+        <p class="text-xs text-emerald-600 font-semibold mt-1">Akumulasi seluruh top-up masuk</p>
+      </div>
+
+      <!-- 2. Saldo Terjual -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Saldo Terjual</span>
+          <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-coins"></i>
+          </div>
+        </div>
+        <p id="kpi-terjual" class="text-2xl font-extrabold text-slate-900 mt-3">Rp 0</p>
+        <p id="kpi-sisa-beredar" class="text-xs text-sky-600 font-semibold mt-1">Sisa beredar: Rp 0</p>
+      </div>
+
+      <!-- 3. Saldo Terpakai -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Saldo Terpakai</span>
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-receipt"></i>
+          </div>
+        </div>
+        <p id="kpi-terpakai" class="text-2xl font-extrabold text-amber-600 mt-3">Rp 0</p>
+        <p id="kpi-tap-count" class="text-xs text-slate-500 font-semibold mt-1">0x Scan QR oleh petugas</p>
+      </div>
+
+      <!-- 4. Tingkat Penggunaan E-Parkir (Scan QR Petugas) -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Tingkat Penggunaan E-Parkir</span>
+          <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-qrcode"></i>
+          </div>
+        </div>
+        <div class="flex items-baseline gap-2 mt-3">
+          <p id="kpi-usage-pct" class="text-2xl font-extrabold text-indigo-600">0%</p>
+          <span class="text-xs text-slate-400 font-medium">rasio pemakaian</span>
+        </div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-2">
+          <div id="kpi-usage-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         DATA SALDO PER SECTION (KLIK UNTUK MENAMPILKAN DETAIL)
+         ===================================================================== -->
+    <section class="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-layer-group text-cyan-600"></i>
+            <span>Data Saldo Per Section (Klik Section untuk Detail)</span>
+          </h3>
+          <p class="text-xs text-slate-500">Menampilkan distribusi saldo terjual, saldo terpakai, sisa saldo, dan daftar voucher pada setiap section.</p>
+        </div>
+        <span class="text-xs font-bold px-3 py-1 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200 w-fit">
+          5 Section Aktif • Klik Kartu
+        </span>
+      </div>
+
+      <!-- Grid 5 Kartu Section Interaktif -->
+      <div id="sections-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-400">Memuat Section...</div>
+      </div>
+
+      <!-- PANEL DETAIL SECTION YANG DIKLIK (EXPANDABLE) -->
+      <div id="section-detail-panel" class="hidden rounded-2xl bg-slate-900 text-white p-5 sm:p-6 space-y-4 border border-slate-800 shadow-inner">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-400">Inspeksi Rincian Saldo</span>
+            <h4 id="detail-sec-title" class="text-xl font-extrabold text-white mt-0.5">Section_1</h4>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <div class="bg-slate-800 px-3 py-2 rounded-xl">
+              <span class="text-slate-400 block text-[10px]">Saldo Terjual</span>
+              <strong id="detail-sec-terjual" class="text-emerald-400 text-sm">Rp 0</strong>
+            </div>
+            <div class="bg-slate-800 px-3 py-2 rounded-xl">
+              <span class="text-slate-400 block text-[10px]">Saldo Terpakai</span>
+              <strong id="detail-sec-terpakai" class="text-amber-400 text-sm">Rp 0</strong>
+            </div>
+            <div class="bg-slate-800 px-3 py-2 rounded-xl">
+              <span class="text-slate-400 block text-[10px]">Sisa Saldo Aktif</span>
+              <strong id="detail-sec-sisa" class="text-cyan-400 text-sm">Rp 0</strong>
+            </div>
+            <button type="button" onclick="closeSectionDetail()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white transition">
+              <i class="fa-solid fa-xmark"></i> Tutup
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabel Rincian Transaksi di Dalam Section Terpilih -->
+        <div class="overflow-x-auto max-h-80 rounded-xl border border-slate-800">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-950 text-slate-400 uppercase text-[10px] sticky top-0">
+              <tr>
+                <th class="py-3 px-4">ID Transaksi</th>
+                <th class="py-3 px-4">Waktu Top-Up</th>
+                <th class="py-3 px-4">Kategori Kendaraan</th>
+                <th class="py-3 px-4 text-right">Saldo Terjual</th>
+                <th class="py-3 px-4 text-right">Rollover</th>
+                <th class="py-3 px-4 text-right">Terpakai</th>
+                <th class="py-3 px-4 text-right">Sisa Saldo</th>
+                <th class="py-3 px-4 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody id="detail-sec-tbody" class="divide-y divide-slate-800 bg-slate-900/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         STATISTIK KENDARAAN (RODA DUA & RODA EMPAT: MPV + BUS/TRUCK)
+         ===================================================================== -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      
+      <!-- Roda Dua (Motor) -->
+      <div class="bg-white rounded-2xl p-6 border-l-4 border-cyan-500 shadow-sm flex flex-col justify-between">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-md bg-cyan-50 text-cyan-700">Kendaraan Roda Dua</span>
+            <h4 class="text-lg font-extrabold text-slate-900 mt-2">Motor (Tarif Rp 1.000)</h4>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center text-2xl">
+            <i class="fa-solid fa-motorcycle"></i>
+          </div>
+        </div>
+        <div class="mt-4 pt-4 border-t border-slate-100 grid grid-cols-2 gap-3 text-xs">
+          <div>
+            <span class="text-slate-400 block">Jumlah Kendaraan</span>
+            <strong id="veh-roda2-count" class="text-xl font-extrabold text-slate-900">0</strong> <span class="text-slate-500">Unit</span>
+          </div>
+          <div>
+            <span class="text-slate-400 block">Scan QR Petugas</span>
+            <strong id="veh-roda2-tap" class="text-xl font-extrabold text-cyan-600">0x</strong> <span class="text-slate-500">Tap</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Roda Empat - MPV / Wagon -->
+      <div class="bg-white rounded-2xl p-6 border-l-4 border-indigo-500 shadow-sm flex flex-col justify-between">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700">Kendaraan Roda Empat (MPV)</span>
+            <h4 class="text-lg font-extrabold text-slate-900 mt-2">Mobil MPV / Wagon (Rp 5.000)</h4>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-2xl">
+            <i class="fa-solid fa-car-side"></i>
+          </div>
+        </div>
+        <div class="mt-4 pt-4 border-t border-slate-100 grid grid-cols-2 gap-3 text-xs">
+          <div>
+            <span class="text-slate-400 block">Jumlah MPV</span>
+            <strong id="veh-mpv-count" class="text-xl font-extrabold text-slate-900">0</strong> <span class="text-slate-500">Unit</span>
+          </div>
+          <div>
+            <span class="text-slate-400 block">Scan QR Petugas</span>
+            <strong id="veh-mpv-tap" class="text-xl font-extrabold text-indigo-600">0x</strong> <span class="text-slate-500">Tap</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Roda Empat+ - Bus / Truck / Tronton -->
+      <div class="bg-white rounded-2xl p-6 border-l-4 border-rose-500 shadow-sm flex flex-col justify-between">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-md bg-rose-50 text-rose-700">Kendaraan Roda Empat+ (Bus)</span>
+            <h4 class="text-lg font-extrabold text-slate-900 mt-2">Bus / Truck / Tronton (Rp 5.500)</h4>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-2xl">
+            <i class="fa-solid fa-bus"></i>
+          </div>
+        </div>
+        <div class="mt-4 pt-4 border-t border-slate-100 grid grid-cols-2 gap-3 text-xs">
+          <div>
+            <span class="text-slate-400 block">Jumlah Bus & Truck</span>
+            <strong id="veh-bus-count" class="text-xl font-extrabold text-slate-900">0</strong> <span class="text-slate-500">Unit</span>
+          </div>
+          <div>
+            <span class="text-slate-400 block">Total Gabungan Roda 4</span>
+            <strong id="veh-r4-total" class="text-xl font-extrabold text-rose-600">0</strong> <span class="text-slate-500">(MPV + Bus)</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =====================================================================
+         TITIK KOORDINAT PETUGAS (TERHUBUNG KE APLIKASI ANDROID PETUGAS)
+         & RIWAYAT PEMINDAIAN QR TERBARU
+         ===================================================================== -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Kolom Kiri (7 Kolom): Daftar & Peta Koordinat GPS Petugas -->
+      <div class="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-location-crosshairs text-emerald-600"></i>
+              <span>Titik Koordinat GPS Petugas (Android Telemetry)</span>
+            </h3>
+            <p class="text-xs text-slate-500">Koordinat otomatis masuk saat petugas memindai QR atau mengirim lokasi dari aplikasi Android.</p>
+          </div>
+          <span id="officer-count-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 w-fit">
+            0 Petugas Terdeteksi
+          </span>
+        </div>
+
+        <!-- Preview Peta Google Maps Interaktif dari Petugas Terpilih -->
+        <div class="w-full h-56 rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 relative">
+          <iframe id="officer-map-frame"
+                  class="w-full h-full border-0"
+                  loading="lazy"
+                  referrerpolicy="no-referrer-when-downgrade"
+                  src="https://maps.google.com/maps?q=-8.6705,121.3125&z=14&output=embed">
+          </iframe>
+          <div id="map-overlay-label" class="absolute bottom-2.5 left-2.5 bg-slate-950/85 text-white text-[11px] font-semibold px-3 py-1.5 rounded-xl backdrop-blur-md">
+            Klik petugas di tabel untuk memusatkan koordinat GPS
+          </div>
+        </div>
+
+        <!-- Tabel Koordinat Petugas -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-3.5">Petugas</th>
+                <th class="py-3 px-3.5">Pos / Zona</th>
+                <th class="py-3 px-3.5">Titik Koordinat (Lat, Lng)</th>
+                <th class="py-3 px-3.5 text-center">Scan</th>
+                <th class="py-3 px-3.5 text-center">Peta</th>
+              </tr>
+            </thead>
+            <tbody id="officer-gps-tbody" class="divide-y divide-slate-100">
+              <tr><td colspan="5" class="py-6 text-center text-slate-400">Menunggu sinyal GPS dari aplikasi Android petugas...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Kolom Kanan (5 Kolom): Log Pemakaian QR Terbaru dari Scan Petugas -->
+      <div class="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm space-y-4">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-bolt text-amber-500"></i>
+            <span>Log Pemakaian QR (Scan Petugas)</span>
+          </h3>
+          <p class="text-xs text-slate-500">Riwayat pemotongan saldo langsung dari scanner Android petugas.</p>
+        </div>
+
+        <div id="recent-taps-list" class="space-y-2.5 max-h-[430px] overflow-y-auto pr-1">
+          <div class="py-10 text-center text-xs text-slate-400">Belum ada pemindaian QR oleh petugas.</div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script>
+    const formatRp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+
+    // =========================================================================
+    // 1. BANNER 6 SLIDE UNSPLASH
+    // =========================================================================
+    let heroIdx = 0;
+    const heroSlides = document.querySelectorAll('.hero-slide');
+    const heroDots = document.getElementById('hero-dots');
+
+    if (heroDots && heroSlides.length) {
+      heroSlides.forEach((_, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `h-1.5 rounded-full transition-all ${i === 0 ? 'w-6 bg-cyan-400' : 'w-2 bg-white/40'}`;
+        b.onclick = () => setHeroSlide(i);
+        heroDots.appendChild(b);
+      });
+    }
+
+    function setHeroSlide(index) {
+      if (!heroSlides.length) return;
+      heroSlides[heroIdx].classList.remove('hero-active');
+      heroSlides[heroIdx].classList.add('hero-inactive');
+      heroIdx = (index + heroSlides.length) % heroSlides.length;
+      heroSlides[heroIdx].classList.remove('hero-inactive');
+      heroSlides[heroIdx].classList.add('hero-active');
+
+      const dots = heroDots.children;
+      for (let i = 0; i < dots.length; i++) {
+        dots[i].className = `h-1.5 rounded-full transition-all ${i === heroIdx ? 'w-6 bg-cyan-400' : 'w-2 bg-white/40'}`;
+      }
+    }
+    function moveHeroSlide(step) { setHeroSlide(heroIdx + step); }
+    setInterval(() => moveHeroSlide(1), 5000);
+
+    // =========================================================================
+    // 2. FETCH & RENDER DATA PEMANTAU SALDO PER SECTION + GPS PETUGAS
+    // =========================================================================
+    let cachedSections = [];
+    let selectedSectionNumber = null;
+
+    function fetchMonitorData(animate = false) {
+      const icon = document.getElementById('refresh-icon');
+      const statusEl = document.getElementById('sync-status');
+      if (animate && icon) icon.classList.add('fa-spin');
+      if (statusEl) statusEl.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-cyan-400"></i> Menyinkronkan...';
+
+      google.script.run
+        .withSuccessHandler((res) => {
+          if (animate && icon) icon.classList.remove('fa-spin');
+          if (!res || res.status !== 'success') {
+            if (statusEl) statusEl.textContent = 'Gagal memuat data';
+            return;
+          }
+
+          if (statusEl) {
+            statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Update: ${new Date().toLocaleTimeString('id-ID')}`;
+          }
+
+          renderSummaryKPI(res.summary);
+          cachedSections = res.sections || [];
+          renderSectionCards(cachedSections);
+
+          if (selectedSectionNumber !== null) {
+            openSectionDetail(selectedSectionNumber);
+          }
+
+          renderOfficerGps(res.petugasGps || []);
+          renderRecentTaps(res.recentTaps || []);
+        })
+        .withFailureHandler((err) => {
+          if (animate && icon) icon.classList.remove('fa-spin');
+          if (statusEl) statusEl.textContent = 'Koneksi terputus';
+          console.error(err);
+        })
+        .getMonitorDashboardData();
+    }
+
+    function renderSummaryKPI(sum) {
+      if (!sum) return;
+      document.getElementById('kpi-pendapatan').textContent = formatRp(sum.totalPendapatan);
+      document.getElementById('kpi-terjual').textContent = formatRp(sum.saldoTerjual);
+      document.getElementById('kpi-sisa-beredar').textContent = `Sisa beredar: ${formatRp(sum.saldoSisaBeredar)}`;
+      document.getElementById('kpi-terpakai').textContent = formatRp(sum.saldoTerpakai);
+      document.getElementById('kpi-tap-count').textContent = `${sum.totalTapQrPetugas}x Scan QR oleh petugas`;
+      document.getElementById('kpi-usage-pct').textContent = `${sum.tingkatPenggunaanPersen}%`;
+      document.getElementById('kpi-usage-bar').style.width = `${sum.tingkatPenggunaanPersen}%`;
+
+      if (sum.kendaraan) {
+        document.getElementById('veh-roda2-count').textContent = sum.kendaraan.roda2;
+        document.getElementById('veh-roda2-tap').textContent = `${sum.kendaraan.detail.roda2.tapCount}x`;
+
+        document.getElementById('veh-mpv-count').textContent = sum.kendaraan.roda4Mpv;
+        document.getElementById('veh-mpv-tap').textContent = `${sum.kendaraan.detail.roda4Mpv.tapCount}x`;
+
+        document.getElementById('veh-bus-count').textContent = sum.kendaraan.roda4Bus;
+        document.getElementById('veh-r4-total').textContent = sum.kendaraan.roda4Total;
+      }
+    }
+
+    function renderSectionCards(sections) {
+      const grid = document.getElementById('sections-grid');
+      if (!grid) return;
+
+      grid.innerHTML = sections.map(sec => {
+        const isSelected = selectedSectionNumber === sec.sectionNumber;
+        const borderClass = isSelected
+          ? 'border-cyan-500 ring-2 ring-cyan-500/30 bg-cyan-50/40'
+          : 'border-slate-200 hover:border-cyan-400 bg-slate-50/70 hover:bg-white';
+
+        return `
+          <div onclick="openSectionDetail(${sec.sectionNumber})"
+               class="cursor-pointer rounded-2xl p-4 border-2 transition-all duration-200 shadow-sm flex flex-col justify-between ${borderClass}">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-sm text-slate-900">${sec.name}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                  ${sec.akunAktif}/${sec.kapasitasMax}
+                </span>
+              </div>
+
+              <div class="mt-3 space-y-1.5 text-xs">
+                <div class="flex justify-between">
+                  <span class="text-slate-500">Terjual:</span>
+                  <strong class="text-emerald-700">${formatRp(sec.saldoTerjual)}</strong>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-500">Terpakai:</span>
+                  <strong class="text-amber-600">${formatRp(sec.saldoTerpakai)}</strong>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-500">Sisa Saldo:</span>
+                  <strong class="text-cyan-700">${formatRp(sec.saldoSisa)}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-3 pt-2.5 border-t border-slate-200/80">
+              <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
+                <span>Pemakaian QR</span>
+                <span>${sec.tingkatPenggunaan}%</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full bg-cyan-500 rounded-full" style="width: ${sec.tingkatPenggunaan}%"></div>
+              </div>
+              <p class="text-[10px] text-cyan-700 font-bold mt-2 text-center">
+                <i class="fa-solid fa-magnifying-glass-chart mr-1"></i> Klik Lihat Detail
+              </p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openSectionDetail(sectionNum) {
+      const sec = cachedSections.find(s => s.sectionNumber === sectionNum);
+      if (!sec) return;
+
+      selectedSectionNumber = sectionNum;
+      renderSectionCards(cachedSections);
+
+      const panel = document.getElementById('section-detail-panel');
+      panel.classList.remove('hidden');
+
+      document.getElementById('detail-sec-title').textContent =
+        `${sec.name} — Rincian ${sec.items.length} Transaksi (Motor: ${sec.rincianKendaraan.motor}, MPV: ${sec.rincianKendaraan.mpv}, Bus/Truck: ${sec.rincianKendaraan.busTruck})`;
+      document.getElementById('detail-sec-terjual').textContent = formatRp(sec.saldoTerjual);
+      document.getElementById('detail-sec-terpakai').textContent = formatRp(sec.saldoTerpakai);
+      document.getElementById('detail-sec-sisa').textContent = formatRp(sec.saldoSisa);
+
+      const tbody = document.getElementById('detail-sec-tbody');
+      if (!sec.items || sec.items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-400">Belum ada data saldo pada section ini.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = sec.items.map(it => `
+        <tr class="hover:bg-slate-800/70 transition">
+          <td class="py-2.5 px-4 font-mono font-bold text-cyan-300">${it.id}</td>
+          <td class="py-2.5 px-4 text-slate-300">${it.waktu}</td>
+          <td class="py-2.5 px-4 font-semibold text-white">${it.kategori}</td>
+          <td class="py-2.5 px-4 text-right font-bold text-emerald-400">${formatRp(it.topupBaru)}</td>
+          <td class="py-2.5 px-4 text-right text-slate-300">${formatRp(it.rolloverLama)}</td>
+          <td class="py-2.5 px-4 text-right font-bold text-amber-400">${formatRp(it.terpakai)}</td>
+          <td class="py-2.5 px-4 text-right font-extrabold text-cyan-300">${formatRp(it.sisaSaldo)}</td>
+          <td class="py-2.5 px-4 text-center">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${it.status === 'AKTIF' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700 text-slate-300'}">
+              ${it.status}
+            </span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function closeSectionDetail() {
+      selectedSectionNumber = null;
+      document.getElementById('section-detail-panel').classList.add('hidden');
+      renderSectionCards(cachedSections);
+    }
+
+    function renderOfficerGps(list) {
+      const badge = document.getElementById('officer-count-badge');
+      const tbody = document.getElementById('officer-gps-tbody');
+      if (badge) badge.textContent = `${list.length} Petugas Terdeteksi`;
+      if (!tbody) return;
+
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Menunggu sinyal GPS dari aplikasi Android petugas...</td></tr>';
+        return;
+      }
+
+      // Otomatis fokuskan peta ke petugas pertama
+      focusMapCoordinate(list[0].lat, list[0].lng, list[0].namaPetugas, list[0].lokasiPos);
+
+      tbody.innerHTML = list.map(ptg => `
+        <tr class="hover:bg-emerald-50/50 transition">
+          <td class="py-2.5 px-3.5">
+            <p class="font-bold text-slate-900">${ptg.namaPetugas}</p>
+            <p class="text-[10px] font-mono text-slate-500">${ptg.idPetugas} • ${ptg.lastUpdate}</p>
+          </td>
+          <td class="py-2.5 px-3.5">
+            <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[11px]">${ptg.lokasiPos}</span>
+          </td>
+          <td class="py-2.5 px-3.5 font-mono text-[11px] text-slate-700">
+            ${ptg.lat.toFixed(6)}, ${ptg.lng.toFixed(6)}
+          </td>
+          <td class="py-2.5 px-3.5 text-center font-extrabold text-indigo-600">${ptg.totalScan}x</td>
+          <td class="py-2.5 px-3.5 text-center">
+            <button type="button" onclick="focusMapCoordinate(${ptg.lat}, ${ptg.lng}, '${ptg.namaPetugas.replace(/'/g, "\\'")}', '${ptg.lokasiPos.replace(/'/g, "\\'")}')"
+                    class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-emerald-600 text-white text-[11px] font-bold transition">
+              <i class="fa-solid fa-location-dot"></i> Cek
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function focusMapCoordinate(lat, lng, nama, pos) {
+      if (isNaN(lat) || isNaN(lng)) return;
+      const frame = document.getElementById('officer-map-frame');
+      const label = document.getElementById('map-overlay-label');
+      if (frame) {
+        frame.src = `https://maps.google.com/maps?q=${lat},${lng}&z=16&output=embed`;
+      }
+      if (label) {
+        label.innerHTML = `<i class="fa-solid fa-location-dot text-emerald-400 mr-1"></i> <strong>${nama}</strong> (${pos}) — ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      }
+    }
+
+    function renderRecentTaps(taps) {
+      const container = document.getElementById('recent-taps-list');
+      if (!container) return;
+      if (!taps.length) {
+        container.innerHTML = '<div class="py-10 text-center text-xs text-slate-400">Belum ada pemindaian QR oleh petugas.</div>';
+        return;
+      }
+
+      container.innerHTML = taps.map(t => `
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold text-[10px]">${t.kategori}</span>
+              <span class="text-[10px] font-mono text-slate-500">${t.section}</span>
+            </div>
+            <p class="text-xs font-bold text-slate-800 font-mono">${t.idTransaksi}</p>
+            <p class="text-[11px] text-slate-500">
+              <i class="fa-solid fa-user-check text-emerald-600 mr-1"></i>${t.namaPetugas} (${t.lokasiPos}) • ${t.waktu}
+            </p>
+          </div>
+          <div class="text-right shrink-0">
+            <p class="text-xs font-extrabold text-rose-600">- ${formatRp(t.tarif)}</p>
+            <p class="text-[10px] text-slate-500">Sisa: ${formatRp(t.sisaSaldo)}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Muat data pertama kali & auto-refresh setiap 30 detik
+    fetchMonitorData(true);
+    setInterval(() => fetchMonitorData(false), 30000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "ParkQR Petugas",
+  "description": "Aplikasi Android Petugas ParkQR untuk pemindaian QR parkir terenkripsi HMAC, pemotongan saldo real-time, pelacakan koordinat GPS petugas, dan dasbor monitoring section.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
